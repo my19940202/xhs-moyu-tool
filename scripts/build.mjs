@@ -7,8 +7,9 @@ process.chdir(root.pathname);
 await rm('dist',{recursive:true,force:true});
 await mkdir('dist/assets/fish',{recursive:true});
 await mkdir('dist/assets/thumbs',{recursive:true});
-const report={models:[],source:'https://cda-social.github.io/fish/kit/fish-kit.zip',format:'local glTF scripts with separate texture files'};
+const report={models:[],source:'https://cda-social.github.io/aquarium/kit/manifest.json',format:'local glTF scripts with separate texture files',omitted:[]};
 for(const fish of FISH) {
+  if(fish.kind!=='fish') continue;
   let source=`assets/${fish.file}_lo.glb`;
   try { await stat(source); } catch { source=`assets/${fish.file}.glb`; }
   const glb=await readFile(source);
@@ -49,13 +50,18 @@ for(const fish of FISH) {
   }
   report.models.push({id:fish.id,source,geometryBytes:geometry.length});
 }
+await mkdir('dist/assets/squid',{recursive:true});
+await mkdir('dist/assets/shrimp',{recursive:true});
+for(const file of ['aori_dorsal.webp','aori_side.webp','aori_ventral.webp']) await copyFile(`assets/squid/${file}`,`dist/assets/squid/${file}`);
+for(const file of ['body_side.webp','body_top.webp']) await copyFile(`assets/shrimp/${file}`,`dist/assets/shrimp/${file}`);
+for(const file of ['aori.svg','redbee.svg']) await copyFile(`assets/thumbs/${file}`,`dist/assets/thumbs/${file}`);
 await build({entryPoints:['src/main.js'],bundle:true,format:'iife',target:['chrome61','safari12'],supported:{'destructuring':true},outfile:'dist/app.js',minify:true,legalComments:'none',logLevel:'warning'});
 await copyFile('index.html','dist/index.html');await copyFile('src/style.css','dist/style.css');
-const notices=(await readFile('licenses/fish-kit.txt','utf8'))+'\n'+(await readFile('licenses/three.txt','utf8'));
+const notices=(await readFile('licenses/fish-kit.txt','utf8'))+'\n'+(await readFile('licenses/squid-shrimp-kit.txt','utf8'))+'\n'+(await readFile('licenses/three.txt','utf8'));
 await writeFile('dist/licenses.json',JSON.stringify({notices}));
 await rm('moyu-mini.zip',{force:true});
 execFileSync('zip',['-qr','../moyu-mini.zip','.'],{cwd:'dist'});
 report.zipBytes=(await stat('moyu-mini.zip')).size;
-if(report.zipBytes>10*1048576) throw new Error('ZIP exceeds 10 MiB');
+if(report.zipBytes>9.5*1048576) throw new Error('ZIP exceeds 9.5 MiB delivery budget');
 await mkdir('qa',{recursive:true});await writeFile('qa/build-report.json',JSON.stringify(report,null,2));
 console.log('Built moyu-mini.zip', (report.zipBytes/1048576).toFixed(2),'MiB');

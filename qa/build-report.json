@@ -74,9 +74,60 @@
       "id": "isaki",
       "source": "assets/isaki.glb",
       "geometryBytes": 179712
+    },
+    {
+      "id": "kakurekumanomi",
+      "source": "assets/kakurekumanomi_lo.glb",
+      "geometryBytes": 27436
+    },
+    {
+      "id": "royalgramma",
+      "source": "assets/royalgramma_lo.glb",
+      "geometryBytes": 26984
+    },
+    {
+      "id": "debasuzume",
+      "source": "assets/debasuzume_lo.glb",
+      "geometryBytes": 27028
+    },
+    {
+      "id": "medaka",
+      "source": "assets/medaka_lo.glb",
+      "geometryBytes": 25572
+    },
+    {
+      "id": "ayu",
+      "source": "assets/ayu_lo.glb",
+      "geometryBytes": 25548
+    },
+    {
+      "id": "koi_kohaku",
+      "source": "assets/koi_kohaku_lo.glb",
+      "geometryBytes": 26124
+    },
+    {
+      "id": "neontetra",
+      "source": "assets/neontetra_lo.glb",
+      "geometryBytes": 26192
+    },
+    {
+      "id": "cardinal",
+      "source": "assets/cardinal_lo.glb",
+      "geometryBytes": 26292
+    },
+    {
+      "id": "guppy",
+      "source": "assets/guppy_lo.glb",
+      "geometryBytes": 27472
+    },
+    {
+      "id": "plush_tetra",
+      "source": "assets/plush_tetra_lo.glb",
+      "geometryBytes": 25380
     }
   ],
-  "source": "https://cda-social.github.io/fish/kit/fish-kit.zip",
+  "source": "https://cda-social.github.io/aquarium/kit/manifest.json",
   "format": "local glTF scripts with separate texture files",
-  "zipBytes": 4200437
+  "omitted": [],
+  "zipBytes": 8651684
 }

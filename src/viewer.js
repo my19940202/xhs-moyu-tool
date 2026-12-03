@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {loadFish,createFish,releaseFish} from './vendor/fish-kit.js';
+import {loadSquids,createSquid} from './vendor/squid-kit.js';
+import {createShrimp} from './vendor/shrimp-kit.js';
 
 export class FishViewer {
   constructor(canvas,onStatus) {
@@ -66,15 +68,18 @@ export class FishViewer {
       while(this.target && this.target.id!==this.current?.id) {
         const next=this.target;
         if(this.actor) {
-          this.actor.setMotion('air');await this.animateTransition('out');
-          const old=this.current.id;this.actor.dispose();releaseFish(old);this.actor=null;
+          if(this.current.kind==='fish')this.actor.setMotion('air');await this.animateTransition('out');
+          const old=this.current;this.actor.dispose();if(old.kind==='fish')releaseFish(old.id);this.actor=null;
           this.renderer.render(this.scene,this.camera);
         }
         this.current=null;this.onStatus('正在请这条鱼过来…');
         if(this.failed){this.current=next;this.onStatus('当前设备使用静态预览',true);break;}
-        await loadFish('./assets/fish/',[next.id]);
-        if(this.target.id!==next.id){releaseFish(next.id);continue;}
-        this.actor=createFish(next.id,100);this.actor.setDetail('low');
+        if(next.kind==='fish') await loadFish('./assets/fish/',[next.id]);
+        else if(next.kind==='squid') await loadSquids('./assets/',[next.id]);
+        if(this.target.id!==next.id){if(next.kind==='fish')releaseFish(next.id);continue;}
+        if(next.kind==='fish'){this.actor=createFish(next.id,100);this.actor.setDetail('low');}
+        else if(next.kind==='squid'){this.actor=createSquid(next.id,{detail:'low',home:new THREE.Vector3(0,0,0),floorY:-.5});this.actor.object.scale.setScalar(2.7);}
+        else {this.actor=await createShrimp(next.id,{folder:'./assets/',floorY:0});this.actor.setDetail('low');this.actor.object.scale.setScalar(.03);}
         this.actor.setMotion(this.motion);
         // Apply the first animated pose before the model can be rendered.
         this.actor.update(0);
@@ -87,7 +92,7 @@ export class FishViewer {
       }
     } catch(error) {
       if(this.actor){this.actor.dispose();this.actor=null;}
-      if(this.target)releaseFish(this.target.id);
+      if(this.target?.kind==='fish')releaseFish(this.target.id);
       this.current=null;this.onStatus('这条鱼暂时没游过来，请重试。',false,true);
     } finally {this.busy=false;}
   }

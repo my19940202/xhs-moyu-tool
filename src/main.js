@@ -1,5 +1,5 @@
 import './polyfills.js';
-import {FISH,MOTIONS} from './catalog.js';
+import {FISH,MOTIONS,SPECIAL_MOTIONS,CATEGORIES} from './catalog.js';
 import {FishViewer} from './viewer.js';
 import {DailyClock,dayKey,formatTime} from './time.js';
 import {Platform} from './platform.js';
@@ -7,10 +7,17 @@ const $=id=>document.getElementById(id);
 const platform=new Platform();let clock=new DailyClock(null),selected=0,view=null,rotated=false,visible=!document.hidden,modalReturn=null,shareData=null;
 let toastTimer,tickTimer,saveBusy=false,publishing=false;
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3500);}
-function thumbnail(fish){return './assets/thumbs/'+fish.file+'_head.webp';}
+function thumbnail(fish){return fish.kind==='fish'?'./assets/thumbs/'+fish.file+'_head.webp':'./assets/thumbs/'+fish.id+'.svg';}
 const placeholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="130" viewBox="0 0 300 130"><path d="M55 67Q125 7 222 65Q132 124 55 67L25 32V100Z" fill="#a5c3c4"/><circle cx="197" cy="58" r="4" fill="#385c66"/><path d="M168 41Q154 65 171 90" fill="none" stroke="#648f95" stroke-width="2"/></svg>');
 function fallbackImage(img){img.addEventListener('error',()=>{if(img.src!==placeholder)img.src=placeholder;});}
 function makeGallery(){
+  const sections=new Map();
+  CATEGORIES.forEach(category=>{
+    const section=document.createElement('section');section.className='fish-category';
+    const title=document.createElement('h2');title.textContent=category.name;
+    const grid=document.createElement('div');grid.className='fish-category-grid';
+    section.append(title,grid);$('fish-list').appendChild(section);sections.set(category.id,grid);
+  });
   FISH.forEach((fish,index)=>{
     const button=document.createElement('button');button.className='fish-card';button.dataset.fish=fish.id;button.setAttribute('aria-label','查看'+fish.name);
     const number=document.createElement('span');number.className='ordinal';number.textContent=String(index+1).padStart(2,'0');
@@ -20,13 +27,18 @@ function makeGallery(){
     let imageFailed=false;
     const showPlaceholder=()=>{if(imageFailed)return;imageFailed=true;cover.hidden=true;img.src=placeholder;};
     img.addEventListener('error',showPlaceholder);cover.addEventListener('error',showPlaceholder);
-    images.append(img,cover);img.src=thumbnail(fish);cover.src='./assets/thumbs/'+fish.file+'_cover.webp';
+    images.append(img,cover);img.src=thumbnail(fish);cover.src=fish.kind==='fish'?'./assets/thumbs/'+fish.file+'_cover.webp':thumbnail(fish);
     const name=document.createElement('strong');name.textContent=fish.name;
     const arrow=document.createElement('span');arrow.className='card-arrow';arrow.textContent='↗';
-    button.append(number,images,name,arrow);button.addEventListener('click',()=>openFish(index));$('fish-list').appendChild(button);
+    button.append(number,images,name,arrow);button.addEventListener('click',()=>openFish(index));sections.get(fish.category).appendChild(button);
   });
-  MOTIONS.forEach(m=>{
-    const button=document.createElement('button');button.className='motion-button';button.dataset.motion=m.id;button.setAttribute('aria-pressed',String(m.id==='swim'));
+  $('gallery-count').textContent=FISH.length+' 位水中朋友';
+}
+function renderMotions(fish){
+  const motions=SPECIAL_MOTIONS[fish.kind]||MOTIONS;
+  $('motions').textContent='';
+  motions.forEach((m,index)=>{
+    const button=document.createElement('button');button.className='motion-button';button.dataset.motion=m.id;button.setAttribute('aria-pressed',String(index===0));
     const icon=document.createElement('span');icon.textContent=m.symbol;icon.setAttribute('aria-hidden','true');button.appendChild(icon);button.appendChild(document.createTextNode(m.name));
     button.addEventListener('click',()=>{
       if(view?.failed){toast('当前为静态预览，无法切换动作');return;}
@@ -34,6 +46,8 @@ function makeGallery(){
       view?.setMotion(m.id);$('motion-hint').textContent=m.hint;
     });$('motions').appendChild(button);
   });
+  $('motion-hint').textContent=motions[0].hint;
+  return motions[0].id;
 }
 let nativeInsets=null;
 function resize(){
@@ -71,12 +85,11 @@ function status(message,fallback=false,retry=false){
 function openFish(index){
   if(view?.busy) clearLoading();
   selected=(index+FISH.length)%FISH.length;const fish=FISH[selected];
-  if(view) view.setMotion('swim');
-  document.querySelectorAll('.motion-button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.motion==='swim')));
-  $('motion-hint').textContent=MOTIONS.find(m=>m.id==='swim').hint;
+  const defaultMotion=renderMotions(fish);
+  if(view) view.setMotion(defaultMotion);
   $('gallery').hidden=true;$('viewer').hidden=false;
   $('fish-name').textContent=fish.name;
-  $('fish-number').textContent='海洋朋友 / '+String(selected+1).padStart(2,'0');
+  $('fish-number').textContent=CATEGORIES.find(c=>c.id===fish.category).name+' / '+String(selected+1).padStart(2,'0');
   if(!view){view=new FishViewer($('scene'),status);bindGestures();}
   view.setEnabled(true);resize();view.select(fish);
   if(view.failed)status('当前设备使用静态预览',true);
